@@ -11,26 +11,26 @@
 ### 1. EODHD MCP Server
 - **Täckning:** 120 000+ aktier, ETF:er och fonder globalt. 77 read-only verktyg inkl. real-time/historiska kurser, fundamentals, teknisk analys, makroindikatorer, insidertransaktioner.
 - **Kostnad:** Gratis (20 anrop/dag) | $19.99/mån (EOD historisk data) | $59.99/mån (fundamentals) | $99.99/mån (all-in-one)
-- **Nordisk täckning:** JA — explicit täckning av Norden, CBOE Europe-kontrakt, 60+ börser inkl. Nasdaq Stockholm
+- **Nordisk täckning:** DELVIS — täcker Nasdaq Stockholm (verifierat via CBOE Europe-avtal, 60+ börser); First North-täckning är EJ EXPLICIT BEKRÄFTAD
 - **Pre-revenue täckning:** DELVIS — fundamentals kräver betald plan; makro och branschdata finns
-- **Installation i Claude.ai:** Via "Settings > Connectors > Add custom connector" (betald plan krävs) med EODHD MCP URL
-- **Installation i Claude Code:** `claude mcp add eodhd --transport http https://eodhd.com/mcp?api_token=YOUR_KEY` (verifiera exakt URL på eodhd.com)
-- **GitHub/URL:** https://eodhd.com/financial-apis/mcp-server-for-financial-data-by-eodhd [VERIFIERAD]
-- **Rekommendation:** INSTALLERA NU — bäst nordisk täckning av alla MCP-alternativ
+- **Installation i Claude.ai:** Via Settings > Extensions > Add, klistra in remote URL: `https://mcpv2.eodhd.dev/v1/mcp?apikey=YOUR_API_KEY` (API-nyckel v1) eller OAuth v2-endpoint — EODHD har en hosted remote MCP-server [VERIFIERAD]
+- **Installation i Claude Code:** `claude mcp add -t http eodhd "https://mcpv2.eodhd.dev/v1/mcp?apikey=YOUR_API_KEY"` [VERIFIERAD]
+- **GitHub/URL:** https://github.com/EodHistoricalData/EODHD-MCP-Server [VERIFIERAD] | https://eodhd.com/financial-apis/mcp-server-for-financial-data-by-eodhd [VERIFIERAD]
+- **Rekommendation:** INSTALLERA NU — bäst nordisk täckning av alla MCP-alternativ (Nasdaq Stockholm bekräftat; First North ej bekräftat)
 
 ### 2. Financial Modeling Prep (FMP) MCP Server
 - **Täckning:** 70 000+ datapunkter per aktie, 250+ verktyg, finansiella rapporter, SEC-filings, resultatsamtal, 24 kategorier
 - **Kostnad:** Gratis (250 anrop/dag, USA only) | Starter ~$15/mån | Premium (UK/Kanada, intraday) | Ultimate (global täckning)
 - **Nordisk täckning:** DELVIS — ingår sannolikt i Ultimate-plan (global); ej specificerat för First North. Verifiera på site.
 - **Pre-revenue täckning:** NEJ — fokus på börsnoterade bolag med rapporthistorik
-- **Installation i Claude.ai:** Remote MCP-URL via Settings > Connectors (betald plan för anpassade connectors)
-- **Installation i Claude Code:** `claude mcp add --transport http financial-datasets https://mcp.financialdatasets.ai/` (OAuth via `/mcp`)
-- **GitHub/URL:** https://github.com/imbenrabi/Financial-Modeling-Prep-MCP-Server [VERIFIERAD] | https://site.financialmodelingprep.com/developer/docs/mcp-server [EJ VERIFIERAD — HTTP 403]
+- **Installation i Claude.ai:** Lokal MCP-server (npm), ej hosted remote URL — anslut via Claude Desktop config (se nedan) [EJ VERIFIERAD som remote connector]
+- **Installation i Claude Code:** `claude mcp add -e FMP_API_KEY=YOUR_KEY -s user financial-modeling-prep -- npx -y @houtini/fmp-mcp` (npm-paket, lokal server) [VERIFIERAD] — OBS: detta är FMP, inte Financial Datasets (annan produkt, se entry #13)
+- **GitHub/URL:** https://github.com/imbenrabi/Financial-Modeling-Prep-MCP-Server [VERIFIERAD] | https://github.com/houtini-ai/fmp-mcp [VERIFIERAD] | https://site.financialmodelingprep.com/developer/docs/mcp-server [EJ VERIFIERAD — HTTP 403]
 - **Rekommendation:** INSTALLERA NU för USA/UK/Kanada-analys; utvärdera nordisk täckning separat
 
 ### 3. Alpha Vantage MCP Server (officiell)
 - **Täckning:** Real-time och historiska aktiekurser, options, forex, crypto, råvaror, ekonomiska indikatorer, 50+ tekniska indikatorer, fundamentals, nyheter
-- **Kostnad:** Gratis API-nyckel (25 anrop/dag) | Premium från $50/mån för höga volym
+- **Kostnad:** Gratis API-nyckel (25 premium-anrop/dag, 500 standard-anrop/dag) | Premium från $50/mån för höga volym
 - **Nordisk täckning:** DELVIS — bred global täckning via SYMBOL_SEARCH men nordisk djupdykning ej specificerad
 - **Pre-revenue täckning:** NEJ — börsnoterade bolag
 - **Installation i Claude.ai:** Via Remote MCP URL `https://mcp.alphavantage.co/mcp?apikey=YOUR_KEY`
@@ -44,7 +44,7 @@
 - **Nordisk täckning:** NEJ — US-noterade bolag via SEC
 - **Pre-revenue täckning:** JA — många pre-revenue bolag lämnar in SEC-filings (S-1, 10-K, 8-K)
 - **Installation i Claude.ai:** Ej direkt via officiell marketplace; custom connector möjlig med edgar.tools
-- **Installation i Claude Code:** `pip install sec-edgar-mcp` eller via edgar.tools (automatisk inloggning)
+- **Installation i Claude Code:** `claude mcp add sec-edgar -- python -m sec_edgar_mcp` (kräver `pip install sec-edgar-mcp` först) [VERIFIERAD format] — alternativt `pip install sec-edgar-mcp` registrerar INTE servern automatiskt i Claude Code; använd alltid `claude mcp add`-kommandot
 - **GitHub/URL:** https://github.com/stefanoamorelli/sec-edgar-mcp [VERIFIERAD] | https://www.edgartools.io/edgartools-mcp-for-sec-filings [VERIFIERAD]
 - **Rekommendation:** INSTALLERA NU — gratis, kritisk för US-noterade moonshots (pre-IPO filings)
 
@@ -75,7 +75,7 @@
 ### 7. Avanza MCP Server (inofficiell, Sverige)
 - **Täckning:** Svenska aktier, fonder, ETF:er, certifikat, warranter — real-time kurser, orderdjup, historik, finansiella nyckeltal, ESG
 - **Kostnad:** GRATIS — öppen källkod MIT (Avanzas API är inofficiellt och odokumenterat)
-- **Nordisk täckning:** JA — fokus på Sverige, täcker Nasdaq Stockholm och troligen First North (ej explicit bekräftat)
+- **Nordisk täckning:** DELVIS/EJ VERIFIERAD — fokus på Sverige, täcker troligtvis Nasdaq Stockholm och troligtvis First North (ej explicit bekräftat i API-dokumentation)
 - **Pre-revenue täckning:** DELVIS — täcker small-cap noterade på Avanza inkl. tillväxtbolag
 - **Installation i Claude.ai:** Ej via officiell marketplace; local MCP via Claude Desktop
 - **Installation i Claude Code:** Lägg till i config: `{"command": "uvx", "args": ["--prerelease=allow", "avanza-mcp"]}`
@@ -159,6 +159,7 @@ Följande datasegment saknar användbara MCP-connectors för moonshot-portfölja
 | **Kliniska prövningar** | ClinicalTrials.gov för biotech pre-revenue | clinicaltrials.gov API (gratis REST, inget MCP) |
 | **Regulatorisk status** | EMA, FDA approval pipeline | FDA Drugs@FDA API (gratis REST, inget MCP) |
 | **Venture debt / convertibles** | Pre-IPO finansieringsstruktur | Crunchbase + manuell research |
+| **EU regulatory filings (XBRL/ESEF)** | Europeiska börsbolag rapporterar i XBRL-format via ESMA:s ESEF-krav. ESMA:s portal (data.esma.europa.eu) ger tillgång utan MCP — manuell workaround för EU-noterade moonshots. | data.esma.europa.eu (gratis webbportal, inget MCP) |
 
 ---
 
@@ -168,8 +169,8 @@ Följande datasegment saknar användbara MCP-connectors för moonshot-portfölja
 
 | Datakälla | Täckning | Kostnad | MCP-stöd | Status |
 |-----------|----------|---------|-----------|--------|
-| **EODHD** | Nasdaq Stockholm, First North (via CBOE Europe) | $20–100/mån | JA (officiell) | [VERIFIERAD] |
-| **Avanza MCP** | Alla aktier på Avanza — Nasdaq Stockholm + First North | GRATIS | JA (inofficiell) | [VERIFIERAD] |
+| **EODHD** | Nasdaq Stockholm (verifierat via CBOE Europe); First North: EJ BEKRÄFTAD | $20–100/mån | JA (officiell) | [VERIFIERAD — Nasdaq Stockholm; First North EJ VERIFIERAD] |
+| **Avanza MCP** | Troligtvis Nasdaq Stockholm + troligtvis First North (ej explicit bekräftat) | GRATIS | JA (inofficiell) | [EJ VERIFIERAD täckning] |
 | **Millistream** | Nasdaq Nordic (SE/DK/FI/NO), LSE, Deutsche Börse | 549–1299 SEK/mån | NEJ (inget MCP) | [VERIFIERAD] |
 | **nasdaqnordic_query (Python)** | Nasdaq Nordic börser — SE/FI/NO/DK | GRATIS | NEJ (Python-lib) | [VERIFIERAD — GitHub] |
 | **Yahoo Finance MCP** | Stora nordiska aktier (OMX30 etc.) | GRATIS | JA (inofficiell) | [VERIFIERAD] |
@@ -177,8 +178,9 @@ Följande datasegment saknar användbara MCP-connectors för moonshot-portfölja
 ### Specifikt om First North Growth Market
 
 - **Nasdaq First North** har 363 bolag på Nasdaq Stockholm (per Q2 2025)
-- **Avanza-MCP** är troligaste sättet att nå First North-data via MCP idag
-- **EODHD** täcker nordiska börser via CBOE Europe-avtal men First North-täckning är ej explicit bekräftad
+- **Avanza-MCP** är troligaste sättet att nå First North-data via MCP idag, men täckning är ej explicit bekräftad i API-dokumentation
+- **EODHD** täcker Nasdaq Stockholm via CBOE Europe-avtal, men First North-täckning är ej explicit bekräftad
+- **Notera: First North-täckning är inte bekräftad för något MCP** — alla påståenden om First North är baserade på indirekt slutledning
 - **nasdaqnordic_query** (Python, gratis) kan komplettera: https://github.com/samlinz/nasdaqnordic_query
 - **Millistream** är ledande nordisk dataleverantör men saknar MCP-integration
 
@@ -199,7 +201,9 @@ claude mcp add --transport http financial-datasets https://mcp.financialdatasets
 
 # SEC EDGAR (gratis, ingen nyckel)
 pip install sec-edgar-mcp
-# eller använd edgar.tools (automatisk inloggning)
+claude mcp add sec-edgar -- python -m sec_edgar_mcp
+# OBS: pip install ensamt registrerar INTE servern — claude mcp add krävs
+# Alternativt: edgar.tools (automatisk inloggning via webb)
 
 # Yahoo Finance (gratis, ingen nyckel)
 # Lägg till i ~/.claude/claude_desktop_config.json:
@@ -209,8 +213,10 @@ pip install sec-edgar-mcp
 # Lägg till i config: {"command": "uvx", "args": ["--prerelease=allow", "avanza-mcp"]}
 
 # Betald — kräver API-nyckel
-# EODHD: https://eodhd.com/financial-apis/mcp-server-for-financial-data-by-eodhd
-# FMP: https://site.financialmodelingprep.com/developer/docs/mcp-server
+# EODHD (remote hosted, verifierad):
+claude mcp add -t http eodhd "https://mcpv2.eodhd.dev/v1/mcp?apikey=YOUR_API_KEY"
+# FMP (lokal npm-server, verifierad):
+claude mcp add -e FMP_API_KEY=YOUR_KEY -s user financial-modeling-prep -- npx -y @houtini/fmp-mcp
 # Polygon.io: claude mcp add polygon -e POLYGON_API_KEY=xxx -- uvx --from git+https://github.com/polygon-io/mcp_polygon mcp_polygon
 ```
 
@@ -241,3 +247,6 @@ pip install sec-edgar-mcp
 - https://www.lseg.com/en/insights/mcp-the-next-frontier-for-financial-markets [VERIFIERAD]
 - https://www.edgartools.io/edgartools-mcp-for-sec-filings [VERIFIERAD via sökning]
 - https://modelcontextprotocol.io/ [VERIFIERAD]
+- https://github.com/EodHistoricalData/EODHD-MCP-Server [VERIFIERAD]
+- https://github.com/houtini-ai/fmp-mcp [VERIFIERAD]
+- https://www.npmjs.com/package/@houtini/fmp-mcp [VERIFIERAD]
