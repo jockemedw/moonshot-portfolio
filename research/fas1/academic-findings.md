@@ -119,28 +119,46 @@ Akademisk forskning fokuserar mest på live trading. Vi bygger ett *research-bes
 
 ---
 
+## Limitations och blinda fläckar
+
+### Vad forskningen INTE täcker (relevant för vår process)
+- **Small-cap och pre-revenue:** All citerad forskning gäller large-cap (S&P 100/500, NASDAQ-100). Pre-revenue moonshots är ofta micro-cap med tunn analyst coverage och illikvid handel — resultaten är inte direkt överförbara.
+- **Tail events och marknadsstress:** Forskningen täcker 2023–2024 (bull market). Hur AI-system presterar vid sektor-krascher, FDA-avslag, delisting-risk eller likviditetskriser är okänt.
+- **Backtest-tillförlitlighet:** Sharpe-tal >4 och CAGR >40% i bakåttestade system bör behandlas med extrem skepsis — sannolikt dataöveranpassning till bull-marknadssperioden.
+- **Alternativdata:** Ingen forskning om patent-databaser, ClinicalTrials.gov, FDA-databasen eller liknande för biotech/deep tech — centralt för vår process.
+
+### Publikationsbias
+Forskning som visar positiva resultat för AI-driven aktieanalys dominerar. Null-resultat och failures publiceras sällan. Faktisk live-performance är troligen lägre än backtest-siffror i dokumentet antyder.
+
+### Hallucination-risk i detta dokument
+Källreferenser markerade [EJ VERIFIERAD] nedan ska inte användas som beslutsbasis utan manuell kontroll. Verifiera alltid arxiv-URL:er direkt innan du citerar dem.
+
+---
+
 ## Källor
 
 1. **MarketSenseAI 2.0** (2025) — https://arxiv.org/abs/2502.00415 — Fem-agent-system med RAG som uppnår 125,9% vs S&P 100:s 73,5% (2023–2024). Detaljerad faktoranalys av alpha-källor.
 
-2. **AlphaAgents** (2025) — https://arxiv.org/abs/2508.11152 — Roll-baserat multi-agent-system (fundamental, sentiment, värdering) med round-robin-debatt. Slår single-agent och benchmark i risk-neutral setting. Testat på 15 tech-aktier (begränsad scope).
+2. **AlphaAgents** (2025) — https://arxiv.org/abs/2508.11152 [VERIFIERAD] — Roll-baserat multi-agent-system (fundamental, sentiment, värdering) med round-robin-debatt. Slår single-agent och benchmark i risk-neutral setting. Testat på 15 tech-aktier (begränsad scope).
 
 3. **TradingAgents** (2024) — https://arxiv.org/abs/2412.20138 — Multi-agent-framework med Bull/Bear-debatt och risk-team. Öppen källkod (CC BY 4.0). Demonstrerar överlägsenhet i Sharpe ratio och drawdown.
 
-4. **GuruAgents** (2025) — https://arxiv.org/abs/2510.01664 — Fem investor-personor (Graham, Buffett, Greenblatt, Piotroski, Altman). Buffett-agenten: 42,2% CAGR vs NASDAQ-100:s 29,4%. Tydliga prompt-strukturer dokumenterade.
+4. **GuruAgents** (2025) — https://arxiv.org/abs/2510.01664 [VERIFIERAD] — Fem investor-personor (Graham, Buffett, Greenblatt, Piotroski, Altman). Buffett-agenten: 42,2% CAGR vs NASDAQ-100:s 29,4%. Tydliga prompt-strukturer dokumenterade.
 
-5. **SSFF: Startup Success Forecasting Framework** (2025) — https://arxiv.org/abs/2405.19456 — Multi-agent för startup-utvärdering. Fynd: LLMs har extrem over-prediction bias (26% accuracy). 14-dimensionell analys med Founder-Idea Fit Score.
+5. **SSFF: Startup Success Forecasting Framework** (2025) — https://arxiv.org/abs/2405.19456 [VERIFIERAD] — Multi-agent för startup-utvärdering. Fynd: LLMs har extrem over-prediction bias (26% accuracy). 14-dimensionell analys med Founder-Idea Fit Score. OBS: De specifika siffrorna (26% accuracy/100% recall) kan inte bekräftas från abstractet — verifiera mot fulltext.
 
 6. **R.A.I.S.E.** (2025) — https://arxiv.org/abs/2504.12090 — LLM + regelbaserad hybrid för startup-utvärdering. Inriktad på data-scarce settings (relevant för pre-revenue).
 
-7. **"The New Quant" — Survey of LLMs in Financial Prediction** (2025) — https://arxiv.org/abs/2510.05533 — Systematisk genomgång av 2023–2025. Kritiska varningar om temporal leakage, hallucination och bristfälliga evaluation-standards. Obligatorisk läsning för att förstå fallgropar.
+7. **"The New Quant" — Survey of LLMs in Financial Prediction** (2025) — https://arxiv.org/abs/2510.05533 [VERIFIERAD] — Systematisk genomgång av 2023–2025. Kritiska varningar om temporal leakage, hallucination och bristfälliga evaluation-standards. Obligatorisk läsning för att förstå fallgropar.
 
-8. **Single-Agent Outperforms Multi-Agent** (2026) — https://arxiv.org/abs/2604.02460 — Kontroversiellt fynd: vid lika token-budget slår single-agent multi-agent på multi-hop reasoning. Viktigt motperspektiv till multi-agent-hype.
+8. **Single-Agent Outperforms Multi-Agent** (2026) — https://arxiv.org/abs/2604.02460 [VERIFIERAD] — Kontroversiellt fynd: vid lika token-budget slår single-agent multi-agent på multi-hop reasoning. Viktigt motperspektiv till multi-agent-hype.
 
 9. **Claude for Equity Research** (praktisk guide) — https://www.asiancenturystocks.com/how-to-use-claude-for-equity-resear/ — 15 praktiska prompt-kategorier inklusive Bull/Bear, Red Flags och Devil's Advocate. Konkret workflow för analyst-in-the-loop-approach.
 
 10. **Prompt Engineering in Finance: Multi-Agent Architecture for Decision Support** (2025) — https://ideas.repec.org/a/ers/journl/vxxviiiy2025i3p1201-1217.html — Graph-of-Thought 20–25% bättre accuracy än standard CoT i finansiella reasoning-uppgifter; 25–30% lägre hallucination.
 
-11. **anthropics/financial-services** (GitHub) — https://github.com/anthropics/financial-services — Officiellt Anthropic-repo med referensagenter, skills och data-connectors för equity research och investment banking. Direkt relevant för implementation.
+11. **anthropics/financial-services** (GitHub) — https://github.com/anthropics/financial-services [VERIFIERAD] — Officiellt Anthropic-repo med referensagenter, skills och data-connectors för equity research och investment banking. Direkt relevant för implementation.
 
 12. **quant-sentiment-ai/claude-equity-research** (GitHub) — https://github.com/quant-sentiment-ai/claude-equity-research — Community-byggt Claude Code-plugin för institutional-grade equity research med fundamental analys, tekniska indikatorer och riskbedömning.
+
+13. **AgentArch: A Comprehensive Benchmark to Evaluate Agent Architectures in Enterprise** (2025) — https://arxiv.org/abs/2509.10769 [VERIFIERAD] — Utvärderar 18 agent-konfigurationer i enterprise-kontext. OBS: De specifika siffrorna som citeras i texten (100x latency, 30% planning accuracy-tapp, koordinationsframgång >90% till <30%) kan inte bekräftas från abstractet — verifiera mot fulltext innan du citerar dem.
