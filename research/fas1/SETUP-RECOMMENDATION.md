@@ -38,11 +38,17 @@
   Skaffa API-nyckel på: https://eodhd.com/
 - **Hur installera i Claude.ai:** Settings > Connectors > Add custom connector > klistra in: `https://mcpv2.eodhd.dev/v1/mcp?apikey=YOUR_API_KEY`
 - **Kostnad:** $19.99/mån (EOD historisk data) | $59.99/mån (fundamentals) | $99.99/mån (all-in-one)
-- **BESLUT KRÄVS:** Vilken plan? Rekommendation: starta med $59.99/mån (fundamentals) för fas 2a–3.
+- **Rekommenderat default:** $59.99/mån (All-in-One) — ger fundamentals + First Nordic-täckning.
+  Kan nedgraderas till $19.99/mån om budget är tight och nordisk täckning hanteras via Avanza MCP.
 
 #### 4. Avanza MCP (inofficiell, Sverige — gratis)
 - **Varför:** Unik nordisk täckning, sannolikt First North (ej explicit bekräftat). Komplement till EODHD för real-time svenska kurser och small-cap data.
-- **Hur installera i Claude Code:** Lägg till i `~/.claude/claude_desktop_config.json`:
+- **Hur installera i Claude Code:**
+  ```bash
+  claude mcp add -s user avanza-mcp -- npx -y avanza-mcp
+  # Obs: om ovanstående misslyckas, se manuell config-installation nedan
+  ```
+  Manuell fallback — lägg till i `~/.claude/claude_desktop_config.json`:
   ```json
   {"mcpServers": {"avanza": {"command": "uvx", "args": ["--prerelease=allow", "avanza-mcp"]}}}
   ```
@@ -67,7 +73,12 @@
 
 #### 6. Yahoo Finance MCP (gratis, backup)
 - **Varför:** Gratis backup för börsdata. Bred täckning utan nyckel. Bra för snabb faktakoll och komplement vid EODHD-begränsningar.
-- **Hur installera i Claude Code:** Lägg till i `~/.claude/claude_desktop_config.json`:
+- **Hur installera i Claude Code:**
+  ```bash
+  claude mcp add -s user yahoo-finance -- npx -y mcp-yahoo-finance
+  # Obs: om ovanstående misslyckas, se manuell config-installation nedan
+  ```
+  Manuell fallback — lägg till i `~/.claude/claude_desktop_config.json`:
   ```json
   {"mcpServers": {"yahoo-finance": {"command": "uvx", "args": ["mcp-yahoo-finance"]}}}
   ```
@@ -291,7 +302,7 @@ Relevant för fas: **4** (US-noterade bolag)
 
 Baserat på Fas 1-forskning — dessa designbeslut ska vägleda fas 2–5:
 
-1. **Multi-agent med tydliga rollgränser:** Vi använder specialiserade agenter med definierade ansvarsområden (fundamental, sentiment, makro, syntes). Motivering: TradingAgents, AlphaAgents och MarketSenseAI visar konsekvent bättre resultat än single-agent vid genuint separerbara uppgifter. Men vid lika token-budget (2026-rapporten) matchar single-agent — vi kompenserar med tydlig rollseparation snarare än parallell compute.
+1. **Multi-agent med tydliga rollgränser:** Vi använder specialiserade agenter med definierade ansvarsområden (fundamental, sentiment, makro, syntes). Motivering: TradingAgents, AlphaAgents och MarketSenseAI visar konsekvent bättre resultat än single-agent vid genuint separerbara uppgifter. Men vid lika token-budget (2026-rapporten) matchar single-agent — vi kompenserar med tydlig rollseparation snarare än parallell compute. (Källa: arxiv.org/abs/2604.02460)
 
 2. **Human-in-the-loop är standard:** Vi är ett research-beslutsstöd, inte ett trading-system. Latency är irrelevant. Djupare CoT och Tree-of-Thought är alltid att föredra. Alla beslut kräver mänsklig granskning.
 
@@ -341,6 +352,7 @@ Lägg till ett explicit filter i `moonshot-category-evaluator`: "Har vi MCP-täc
 - [ ] `sector-overview` hämtad från anthropics/financial-services
 - [ ] `competitive-analysis` hämtad från anthropics/financial-services
 - [ ] `moonshot-category-evaluator` byggd från scratch (BLOCKERANDE — bygg denna innan fas 2a startar)
+- [ ] Skill `moonshot-category-evaluator` byggd (klar när: tar en kategori-prompt som input och returnerar strukturerad bedömning med pro/con + rekommendation)
 
 **Research-sidor:**
 - [ ] Redeye.se — registrering för grundmedlemskap
