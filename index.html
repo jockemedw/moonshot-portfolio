@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moonshot Portfolio — Research Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:         #080b10;
+    --bg2:        #0d1219;
+    --bg3:        #111820;
+    --border:     #1e2a38;
+    --border2:    #2a3a4e;
+    --text:       #c8d8e8;
+    --text2:      #6a8099;
+    --text3:      #3a5068;
+    --buy:        #f0c040;
+    --buy-dim:    rgba(240,192,64,.12);
+    --buy-glow:   rgba(240,192,64,.35);
+    --watch:      #4ab0f0;
+    --watch-dim:  rgba(74,176,240,.1);
+    --watch-glow: rgba(74,176,240,.3);
+    --pass:       #3a5068;
+    --danger:     #e85050;
+    --danger-dim: rgba(232,80,80,.12);
+    --green:      #40d090;
+    --mono:       'Space Mono', monospace;
+    --display:    'Syne', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ─── noise overlay ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    background-size: 200px;
+    pointer-events: none;
+    opacity: .4;
+  }
+
+  /* ─── layout ─── */
+  .wrap { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 0 32px 80px; }
+
+  /* ─── header ─── */
+  header {
+    padding: 52px 0 40px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 32px;
+    flex-wrap: wrap;
+  }
+  .logo-block h1 {
+    font-family: var(--display);
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    color: #fff;
+  }
+  .logo-block h1 span { color: var(--buy); }
+  .logo-block p {
+    margin-top: 8px;
+    color: var(--text2);
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .header-meta {
+    display: flex; gap: 32px; flex-wrap: wrap;
+  }
+  .meta-pill {
+    text-align: right;
+  }
+  .meta-pill .label { color: var(--text3); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+  .meta-pill .val { color: var(--text); font-size: 13px; margin-top: 2px; }
+
+  /* ─── alert banner ─── */
+  .alert-banner {
+    background: var(--danger-dim);
+    border: 1px solid var(--danger);
+    border-radius: 4px;
+    padding: 14px 20px;
+    margin-bottom: 40px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .alert-banner .pulse {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--danger);
+    flex-shrink: 0;
+    animation: pulse 1.4s ease infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(232,80,80,.5); }
+    50%      { box-shadow: 0 0 0 6px rgba(232,80,80,0); }
+  }
+  .alert-banner strong { color: var(--danger); }
+  .alert-banner span { color: var(--text2); }
+
+  /* ─── section labels ─── */
+  .section-label {
+    font-family: var(--display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ─── allocation bar ─── */
+  .alloc-section { margin-bottom: 56px; }
+  .alloc-bar {
+    height: 8px; border-radius: 4px;
+    display: flex; overflow: hidden;
+    margin-bottom: 16px;
+    gap: 2px;
+  }
+  .alloc-bar .seg { height: 100%; border-radius: 2px; transition: opacity .2s; }
+  .alloc-bar .seg:hover { opacity: .8; }
+  .alloc-legend { display: flex; gap: 20px; flex-wrap: wrap; }
+  .alloc-legend .item { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text2); }
+  .alloc-legend .dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  /* ─── portfolio summary stats ─── */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 6px; overflow: hidden;
+    margin-bottom: 56px;
+  }
+  .stat {
+    background: var(--bg2);
+    padding: 20px 24px;
+  }
+  .stat .s-label { color: var(--text3); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+  .stat .s-val {
+    font-family: var(--display); font-size: 28px; font-weight: 800;
+    line-height: 1.1; margin-top: 4px; color: #fff;
+  }
+  .stat .s-sub { color: var(--text2); font-size: 11px; margin-top: 2px; }
+
+  /* ─── tier section ─── */
+  .tier-section { margin-bottom: 56px; }
+  .tier-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 24px;
+  }
+  .tier-badge {
+    font-family: var(--display); font-size: 10px; font-weight: 700;
+    letter-spacing: .16em; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 3px;
+  }
+  .tier-badge.buy  { background: var(--buy-dim);   color: var(--buy);   border: 1px solid rgba(240,192,64,.3); }
+  .tier-badge.watch{ background: var(--watch-dim);  color: var(--watch); border: 1px solid rgba(74,176,240,.3); }
+  .tier-badge.pass { background: rgba(58,80,104,.15); color: var(--pass); border: 1px solid var(--border); }
+  .tier-desc { color: var(--text2); font-size: 12px; }
+
+  /* ─── stock cards ─── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color .2s, transform .2s;
+    display: flex; flex-direction: column;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+  }
+  .card.buy  { border-color: rgba(240,192,64,.25); }
+  .card.buy:hover  { border-color: rgba(240,192,64,.6); box-shadow: 0 4px 32px rgba(240,192,64,.08); }
+  .card.watch{ border-color: rgba(74,176,240,.2); }
+  .card.watch:hover{ border-color: rgba(74,176,240,.5); box-shadow: 0 4px 32px rgba(74,176,240,.07); }
+  .card.pass { border-color: var(--border); opacity: .65; }
+
+  .card-top {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  }
+  .card-ticker {
+    font-family: var(--display); font-size: 22px; font-weight: 800;
+    color: #fff; letter-spacing: -.5px;
+  }
+  .card-name { color: var(--text2); font-size: 11px; margin-top: 2px; }
+  .card-category {
+    font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--text3); margin-top: 4px;
+  }
+  .card-verdict {
+    text-align: right; flex-shrink: 0;
+  }
+  .verdict-label {
+    font-family: var(--display); font-size: 11px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 3px;
+    display: inline-block;
+  }
+  .verdict-label.buy  { background: var(--buy-dim);   color: var(--buy); }
+  .verdict-label.watch{ background: var(--watch-dim);  color: var(--watch); }
+  .verdict-label.pass { background: rgba(58,80,104,.15); color: var(--pass); }
+  .verdict-label.urgent { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(232,80,80,.4); }
+  .card-weight {
+    color: var(--text2); font-size: 11px; margin-top: 4px;
+  }
+
+  .card-body { padding: 16px 24px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+  .kv-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .kv { }
+  .kv .k { color: var(--text3); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2px; }
+  .kv .v { color: var(--text); font-size: 12px; }
+  .kv .v.highlight { color: var(--buy); font-weight: 700; }
+  .kv .v.blue { color: var(--watch); }
+  .kv .v.green { color: var(--green); }
+  .kv .v.red { color: var(--danger); }
+
+  .card-section-title {
+    font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text3); margin-bottom: 6px;
+    padding-top: 4px; border-top: 1px solid var(--border);
+  }
+  .thesis-text { color: var(--text2); font-size: 12px; line-height: 1.65; }
+  .thesis-text strong { color: var(--text); }
+
+  .catalyst-list, .bear-list { list-style: none; }
+  .catalyst-list li, .bear-list li {
+    font-size: 12px; color: var(--text2);
+    padding: 3px 0; display: flex; gap: 8px; align-items: flex-start;
+  }
+  .catalyst-list li::before { content: '→'; color: var(--green); flex-shrink: 0; margin-top: 0; }
+  .bear-list li::before { content: '↓'; color: var(--danger); flex-shrink: 0; }
+
+  .trigger-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 14px;
+  }
+  .trigger-box .t-label { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); margin-bottom: 4px; }
+  .trigger-box .t-val { font-size: 12px; color: var(--text); }
+  .trigger-box .t-val.buy  { color: var(--buy); }
+  .trigger-box .t-val.watch{ color: var(--watch); }
+  .trigger-box .t-val.red  { color: var(--danger); }
+
+  .urgent-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--danger-dim);
+    border: 1px solid rgba(232,80,80,.4);
+    border-radius: 3px;
+    padding: 4px 10px;
+    font-size: 11px; color: var(--danger);
+    font-family: var(--display); font-weight: 700; letter-spacing: .08em;
+  }
+  .urgent-tag .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--danger); animation: pulse 1.2s ease infinite; }
+
+  /* ─── kill switch table ─── */
+  .risk-table { margin-bottom: 56px; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; padding: 10px 16px;
+    font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text3); border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-weight: 400;
+  }
+  td {
+    padding: 10px 16px;
+    font-size: 12px; color: var(--text2);
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg3); }
+  td.ticker-cell { color: var(--text); font-weight: 700; font-family: var(--display); font-size: 14px; }
+  td.sell-cell { color: var(--danger); }
+
+  /* ─── footer ─── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 0 0;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    color: var(--text3); font-size: 11px;
+  }
+
+  /* ─── animations ─── */
+  .card, .stats-grid, .alert-banner {
+    opacity: 0;
+    animation: fadeUp .5s ease forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card:nth-child(1)  { animation-delay: .05s; }
+  .card:nth-child(2)  { animation-delay: .10s; }
+  .card:nth-child(3)  { animation-delay: .15s; }
+  .card:nth-child(4)  { animation-delay: .20s; }
+  .card:nth-child(5)  { animation-delay: .25s; }
+  .card:nth-child(6)  { animation-delay: .30s; }
+  .card:nth-child(7)  { animation-delay: .35s; }
+  .card:nth-child(8)  { animation-delay: .40s; }
+  .card:nth-child(9)  { animation-delay: .45s; }
+  .card:nth-child(10) { animation-delay: .50s; }
+  .card:nth-child(11) { animation-delay: .55s; }
+  .card:nth-child(12) { animation-delay: .60s; }
+  .stats-grid { animation-delay: .02s; }
+  .alert-banner { animation-delay: 0s; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px 64px; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .kv-row { grid-template-columns: repeat(2, 1fr); }
+    header { flex-direction: column; align-items: flex-start; }
+    .header-meta { flex-direction: column; gap: 12px; }
+    .meta-pill { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-block">
+      <h1>MOON<span>SHOT</span></h1>
+      <p>Pre-Revenue Portfolio Research Dashboard — Fas 1–5 Completed</p>
+    </div>
+    <div class="header-meta">
+      <div class="meta-pill">
+        <div class="label">Analyserad</div>
+        <div class="val">2026-05-15</div>
+      </div>
+      <div class="meta-pill">
+        <div class="label">Horisont</div>
+        <div class="val">2–10 år</div>
+      </div>
+      <div class="meta-pill">
+        <div class="label">Avkastningsmål</div>
+        <div class="val">10x+ per position</div>
+      </div>
+      <div class="meta-pill">
+        <div class="label">Bolag analyserade</div>
+        <div class="val">12 av 12</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ALERT -->
+  <div class="alert-banner">
+    <div class="pulse"></div>
+    <div>
+      <strong>TIDSKRITISKT:</strong>
+      <span> CRBU — köp senast 10 juni. EHA-konferensen presenterar vispa-cel 12–14 juni 2026. &nbsp;|&nbsp; ALLO-329 PoC-data förväntat Q2 2026 — kan komma vilken dag som helst.</span>
+    </div>
+  </div>
+
+  <!-- ALLOCATION BAR -->
+  <div class="alloc-section">
+    <div class="section-label">Portföljallokeringen</div>
+    <div class="alloc-bar">
+      <div class="seg" style="width:8%;  background:var(--buy);   opacity:.9;" title="CATX 8%"></div>
+      <div class="seg" style="width:7%;  background:var(--buy);   opacity:.8;" title="BIOA 7%"></div>
+      <div class="seg" style="width:6%;  background:var(--buy);   opacity:.75;" title="ALLO 6%"></div>
+      <div class="seg" style="width:4%;  background:var(--danger); opacity:.85;" title="CRBU 4% — URGENT"></div>
+      <div class="seg" style="width:2%;  background:var(--buy);   opacity:.55;" title="LGVN 2%"></div>
+      <div class="seg" style="width:8%;  background:var(--watch); opacity:.7;" title="WOLF 8%"></div>
+      <div class="seg" style="width:6%;  background:var(--watch); opacity:.65;" title="BKSY 6%"></div>
+      <div class="seg" style="width:5%;  background:var(--watch); opacity:.60;" title="SPIR 5%"></div>
+      <div class="seg" style="width:5%;  background:var(--watch); opacity:.55;" title="AEHR 5%"></div>
+      <div class="seg" style="width:4%;  background:var(--watch); opacity:.50;" title="FLY 4%"></div>
+      <div class="seg" style="width:4%;  background:var(--watch); opacity:.45;" title="NVTS 4%"></div>
+      <div class="seg" style="width:41%; background:var(--border2); opacity:.8;" title="Kassa 41%"></div>
+    </div>
+    <div class="alloc-legend">
+      <div class="item"><div class="dot" style="background:var(--buy)"></div>Tier 1 — KÖP NU (27%)</div>
+      <div class="item"><div class="dot" style="background:var(--watch)"></div>Tier 2 — BEVAKA (32% vid full deploy)</div>
+      <div class="item"><div class="dot" style="background:var(--border2)"></div>Kassa (41%)</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat">
+      <div class="s-label">Deployerat nu</div>
+      <div class="s-val">27%</div>
+      <div class="s-sub">5 positioner Tier 1</div>
+    </div>
+    <div class="stat">
+      <div class="s-label">Vid full deploy</div>
+      <div class="s-val">59%</div>
+      <div class="s-sub">11 positioner</div>
+    </div>
+    <div class="stat">
+      <div class="s-label">Kassabuffert</div>
+      <div class="s-val">41%</div>
+      <div class="s-sub">Tills triggers aktiveras</div>
+    </div>
+    <div class="stat">
+      <div class="s-label">Nästa revision</div>
+      <div class="s-val">14–15<br><span style="font-size:18px">juni</span></div>
+      <div class="s-sub">EHA-konferensen</div>
+    </div>
+    <div class="stat">
+      <div class="s-label">Sektorer</div>
+      <div class="s-val">4</div>
+      <div class="s-sub">Biotek, Longevity, Halvledare, Rymd</div>
+    </div>
+    <div class="stat">
+      <div class="s-label">Max position</div>
+      <div class="s-val">8%</div>
+      <div class="s-sub">CATX &amp; WOLF</div>
+    </div>
+  </div>
+
+  <!-- TIER 1 -->
+  <div class="tier-section">
+    <div class="tier-header">
+      <span class="tier-badge buy">Tier 1</span>
+      <span class="tier-desc">KÖP NU — ingen trigger krävs. 27% av portföljvärdet.</span>
+    </div>
+    <div class="section-label">5 positioner</div>
+
+    <div class="cards-grid">
+
+      <!-- CATX -->
+      <div class="card buy">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">CATX</div>
+            <div class="card-name">Perspective Therapeutics</div>
+            <div class="card-category">Biotek / Radioligandterapi (RLT)</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label buy">KÖP</div>
+            <div class="card-weight">8% av portföljen</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">Kassajust. EV</div><div class="v highlight">~$166M</div></div>
+            <div class="kv"><div class="k">Kassa</div><div class="v">$271M</div></div>
+            <div class="kv"><div class="k">Analytikermål</div><div class="v green">$14.14 (avg)</div></div>
+            <div class="kv"><div class="k">Kurs (maj 2026)</div><div class="v">~$3.81</div></div>
+            <div class="kv"><div class="k">Runway</div><div class="v">2028+</div></div>
+            <div class="kv"><div class="k">ORR (lead)</div><div class="v highlight">50%</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              Enda oberoende alpha-RLT-plattform med kliniska data. <strong>Alla direktkonkurrenter förvärvades</strong> för $1.4–4.1 miljarder USD (RayzeBio/BMS, Fusion/AZ, Point/Lantheus, Mariana/Eli Lilly). CATX handlas till lägre EV än vad Novartis betalade för ett <em>prekliniskt</em> alpha-bolag. Lead-program VMT-α-NET: 50% ORR, 87.5% PFS vid 41 veckor, inga dosbegränsande toxiciteter. Lantheus ROFO-klausul löpte sannolikt ut januari 2025 — öppnar för konkurrerande bud. Fas 3-transition klar H2 2026.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära katalysatorer</div>
+            <ul class="catalyst-list">
+              <li>M&A-bud (kan inträffa utan förvarning — sektorn konsolideras aktivt)</li>
+              <li>Fas 3 IND-filing VMT-α-NET</li>
+              <li>Lead-in till kommande klinisk data</li>
+            </ul>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>Fas 3-misslyckande → nedsida ~60–70% till kassanivå</li>
+              <li>M&A aldrig materialiseras — bolag förblir standalone med hög cashburn</li>
+              <li>Inga direktkonkurrenter kvar = ingen riktig prissättningsreferens</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Entry / Exit</div>
+            <div class="t-val buy">Entry: Marknadspris nu — M&A kan komma när som helst</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: Fas 3 primärendpoint missat</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BIOA -->
+      <div class="card buy">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">BIOA</div>
+            <div class="card-name">BioAge Labs</div>
+            <div class="card-category">Longevity / NLRP3-inhibition</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label buy">KÖP &lt;$22</div>
+            <div class="card-weight">7% av portföljen</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">Kassajust. EV</div><div class="v highlight">~$471M</div></div>
+            <div class="kv"><div class="k">Kassa</div><div class="v">$384.9M</div></div>
+            <div class="kv"><div class="k">Runway</div><div class="v green">Till 2029</div></div>
+            <div class="kv"><div class="k">Entry</div><div class="v highlight">&lt;$22 USD</div></div>
+            <div class="kv"><div class="k">hsCRP-reduktion</div><div class="v highlight">86% median</div></div>
+            <div class="kv"><div class="k">Under risk-tröskel</div><div class="v green">93%</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              BGE-102 är en oral <strong>NLRP3-hämmare</strong> med unik hjärnpenetration som AstraZeneca och Novartis saknar. Fas 1: 86% median hsCRP-reduktion, 93% av patienter under klinisk risktröskel (&lt;2 mg/L). Eli Lilly existerande samarbete och är sannolik förvärvare. NLRP3-inflammasom driver inflammaging — ett av de mest reproducerbara åldersbiomarkörerna. $384.9M kassa eliminerar finansiell stress.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära katalysatorer</div>
+            <ul class="catalyst-list">
+              <li>Fas 2 CV-risk topline-data H2 2026</li>
+              <li>Eli Lilly M&A-bud (existerande licenssamarbete)</li>
+              <li>Eventuella Alzheimers/neuroinflammation-data (pipeline)</li>
+            </ul>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>Fas 2 CV-data missar primär endpoint → nedsida ~50% till kassamultipel</li>
+              <li>AZ/Novartis hämmare klarar hjärnpenetrationsbarriären → kompetitivt pressure</li>
+              <li>Lilly lämnar samarbetet utan uppköp</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Entry / Exit</div>
+            <div class="t-val buy">Entry: Under $22 USD (kassajusterat börsvärde motiverar)</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: Fas 2 CV-data missar primär endpoint</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALLO -->
+      <div class="card buy">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">ALLO</div>
+            <div class="card-name">Allogene Therapeutics</div>
+            <div class="card-category">Biotek / Allogeneic CAR-T</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label buy">KÖP</div>
+            <div class="card-weight">6% av portföljen</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">Kassajust. EV</div><div class="v highlight">~$170M</div></div>
+            <div class="kv"><div class="k">Kassa</div><div class="v">$455M</div></div>
+            <div class="kv"><div class="k">Runway</div><div class="v green">Q1 2029</div></div>
+            <div class="kv"><div class="k">MRD-clearing</div><div class="v highlight">58.3%</div></div>
+            <div class="kv"><div class="k">Kontrollarm</div><div class="v">16.7%</div></div>
+            <div class="kv"><div class="k">RMAT-beteckningar</div><div class="v highlight">3 st</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              Enda aktiva <strong>pivotala allogeneic CAR-T-studie i världen</strong> (cema-cel i LBCL). ALPHA3 interim april 2026: 58.3% MRD-clearing vs 16.7% kontroll — kliniskt meningsfull skillnad. Tre RMAT-beteckningar (FDA accelerated pathway). Kassajusterat EV ~$170M med $455M kassa och runway till Q1 2029. ALLO-329 (autoimmun) PoC-data förväntat Q2 2026 — öppnar indikation utanför onkologi.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära katalysatorer</div>
+            <ul class="catalyst-list">
+              <li>ALLO-329 autoimmun PoC-data Q2 2026 (imminent)</li>
+              <li>Pivotal LBCL-studie interim 2027</li>
+              <li>Pfizer M&A (existerande 80% equity-stake i sektorn)</li>
+            </ul>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>Multipla kliniska misslyckanden parallellt</li>
+              <li>Cema-cel discontinued — enda pivotala programmet borta</li>
+              <li>Pfizer-förvärv till för låg premie (~1x kassa)</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Entry / Exit</div>
+            <div class="t-val buy">Entry: Marknadspris (ALLO-329 kan annonseras dagligen)</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: Multipla fas 2-misslyckanden; cema-cel discontinued</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CRBU -->
+      <div class="card buy">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">CRBU</div>
+            <div class="card-name">Caribou Biosciences</div>
+            <div class="card-category">Biotek / Allogeneic CAR-T</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label urgent">⚠ KÖP SENAST 10 JUNI</div>
+            <div class="card-weight">4% av portföljen</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="urgent-tag"><div class="dot"></div>EHA-konferensen 12–14 juni 2026</div>
+          <div class="kv-row">
+            <div class="kv"><div class="k">Kassajust. EV</div><div class="v highlight">~$73M</div></div>
+            <div class="kv"><div class="k">Kassa</div><div class="v">~$190M</div></div>
+            <div class="kv"><div class="k">CB-011 ORR</div><div class="v highlight">92%</div></div>
+            <div class="kv"><div class="k">Vispa-cel ORR</div><div class="v highlight">82–86%</div></div>
+            <div class="kv"><div class="k">12-mån PFS</div><div class="v">51–53%</div></div>
+            <div class="kv"><div class="k">RMAT</div><div class="v green">2 program</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              Billigaste övertygelsepositionen i portföljen. CB-011 (multipelt myelom): 92% ORR + RMAT mars 2026. Vispa-cel (2L LBCL): 82–86% ORR med ~51–53% 12-månaders PFS. <strong>Kassajusterat EV ~$73M</strong> — extremt lågt för klinisk validering av den här kaliber. Pfizer information rights löper ut juni 2026 = naturlig M&A-fönster. EHA-konferensen presenterar längre uppföljning på vispa-cel — positiv data driver aktien kraftigt.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära katalysatorer</div>
+            <ul class="catalyst-list">
+              <li>EHA-data 12–14 juni 2026 (vispa-cel durability)</li>
+              <li>Pfizer information rights-expiry → M&A-fönster öppnas</li>
+              <li>CB-011 expansionskohort data H2 2026</li>
+            </ul>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>EHA-data visar DOR &lt;6 månader — durability thesis invalideras</li>
+              <li>Pfizer utnyttjar inte M&A-fönstret</li>
+              <li>Fas 2 rollout långsammare än väntat</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Entry / Exit</div>
+            <div class="t-val red">KRITISKT: Köp snarast, SENAST 10 juni 2026</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: EHA-data bekräftar DOR &lt;6 månader</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LGVN -->
+      <div class="card buy">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">LGVN</div>
+            <div class="card-name">Longeveron</div>
+            <div class="card-category">Longevity / Aging-Frailty</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label buy">KÖP (spekulativ)</div>
+            <div class="card-weight">2% av portföljen</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">Börsvärde</div><div class="v highlight">~$20M</div></div>
+            <div class="kv"><div class="k">Kassa</div><div class="v">$15.8M</div></div>
+            <div class="kv"><div class="k">Runway</div><div class="v red">Till Q4 2026</div></div>
+            <div class="kv"><div class="k">Handlas vs kassa</div><div class="v highlight">Nära kassavärde</div></div>
+            <div class="kv"><div class="k">RMAT</div><div class="v green">Alzheimers</div></div>
+            <div class="kv"><div class="k">Katalysator</div><div class="v">Aug 2026</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              Handlas nära kassavärde. Enda noterade bolaget med aging-frailty-program. RMAT i Alzheimers. <strong>ELPIS II topline-data</strong> (hjärt-frailty) august 2026 = binärt event. Nedsida −70–85% om data missar; uppsida 4–12x vid positiv data. <em>Spekulativ position — max 2%.</em>
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>FDA satte inte RVEF-endpoint som pivotal — regulatorisk osäkerhet</li>
+              <li>Runway enbart till Q4 2026 — kapitalrunda krävs</li>
+              <li>Nasdaq compliance risk vid för låg kurs</li>
+              <li>136% potentiell utspädning vid kapitalrunda</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Entry / Auto-reevaluering</div>
+            <div class="t-val buy">Entry: Snarast, om kurs nära/under kassavärde</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: Kapitalrunda ej säkrad Q4 2026</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /cards-grid tier1 -->
+  </div><!-- /tier-section -->
+
+  <!-- TIER 2 -->
+  <div class="tier-section">
+    <div class="tier-header">
+      <span class="tier-badge watch">Tier 2</span>
+      <span class="tier-desc">BEVAKA — entry kräver specifik trigger. 32% vid full deploy.</span>
+    </div>
+    <div class="section-label">6 positioner</div>
+
+    <div class="cards-grid">
+
+      <!-- WOLF -->
+      <div class="card watch">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">WOLF</div>
+            <div class="card-name">Wolfspeed</div>
+            <div class="card-category">Halvledare / Silicon Carbide (SiC)</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label watch">BEVAKA</div>
+            <div class="card-weight">8% vid trigger</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">EV</div><div class="v">~$4.3B</div></div>
+            <div class="kv"><div class="k">Replacement cost</div><div class="v highlight">&gt;$6B</div></div>
+            <div class="kv"><div class="k">Kassa (post-CH11)</div><div class="v green">$1.2B</div></div>
+            <div class="kv"><div class="k">YTD-avkastning</div><div class="v red">+230%</div></div>
+            <div class="kv"><div class="k">Trigger</div><div class="v highlight">&lt;$45 USD</div></div>
+            <div class="kv"><div class="k">Fab-storlek</div><div class="v blue">200mm (enda)</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              Världens <strong>enda 200mm SiC-fab</strong> i kommersiell produktion (Mohawk Valley, NY). 300mm demo jan 2026 — 2–3 års teknologiförsprång mot samtliga konkurrenter. Genomgick prepackaged Chapter 11 sept 2025 (91 dagar) och kom ut med $1.2B kassa och reducerad skuld. EV vs. replacement cost &gt;$6B motiverar strukturell uppvärdering. Men: +230% YTD — entry-priset är avgörande.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära katalysatorer</div>
+            <ul class="catalyst-list">
+              <li>CHIPS Act-grant bekräftad (~$750M)</li>
+              <li>Mohawk Valley-utnyttjande &gt;30%</li>
+              <li>EV-adoption accelererar — SiC-demand</li>
+            </ul>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>Ej break-even vid &gt;50% fab-utnyttjande → strukturellt problem</li>
+              <li>CHIPS Act-grant nekad</li>
+              <li>Kinesisk SiC-konkurrens (BYD) underminerar prissättning</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Trigger för entry</div>
+            <div class="t-val watch">Primär: Kurs under $45 USD &nbsp;|&nbsp; Alternativ: CHIPS Act-grant bekräftad</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: CHIPS Act-grant nekad; ej break-even vid &gt;50% utnyttjande</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BKSY -->
+      <div class="card watch">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">BKSY</div>
+            <div class="card-name">BlackSky Technology</div>
+            <div class="card-category">Rymd / Earth Observation</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label watch">BEVAKA</div>
+            <div class="card-weight">6% vid trigger</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">Kassajust. EV</div><div class="v highlight">~$1,280M</div></div>
+            <div class="kv"><div class="k">Backlog</div><div class="v green">$380M</div></div>
+            <div class="kv"><div class="k">Intl/sovereign</div><div class="v highlight">90%</div></div>
+            <div class="kv"><div class="k">Trigger</div><div class="v highlight">$25–28 USD</div></div>
+            <div class="kv"><div class="k">Upplösning</div><div class="v blue">35cm</div></div>
+            <div class="kv"><div class="k">Revisit/dag</div><div class="v blue">15x</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              35cm upplösning + 15x daglig revisit + sub-90 minuter AI-analys — <strong>teknologiskt överlägset</strong> i premiumklassen. $380M backlog, 90% internationellt/sovereign. Bull-case $70–90 på 2–3 år om government-kontrakt accelererar. Aktuell kurs ~$35 är för hög — vänta på $25–28 entry.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>$209M skuld till 8.25% ränta — refinansieringsrisk</li>
+              <li>EOCL-kontrakt ej förnyas</li>
+              <li>Planet Labs/NGA-kontrakt tar marknadsandelar</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Trigger för entry</div>
+            <div class="t-val watch">Primär: Kurs $25–28 USD &nbsp;|&nbsp; Alternativ: Nytt government-kontrakt &gt;$50M</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: EOCL-kontrakt ej förnyas; skuldrefinansieringsproblem</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPIR -->
+      <div class="card watch">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">SPIR</div>
+            <div class="card-name">Spire Global</div>
+            <div class="card-category">Rymd / GNSS-RO &amp; Väderdata</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label watch">BEVAKA</div>
+            <div class="card-weight">5% vid trigger</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">Kassajust. EV</div><div class="v highlight">~$115M</div></div>
+            <div class="kv"><div class="k">Kassa</div><div class="v green">$115M</div></div>
+            <div class="kv"><div class="k">Skuld</div><div class="v green">Noll</div></div>
+            <div class="kv"><div class="k">Forward P/S</div><div class="v highlight">~9x</div></div>
+            <div class="kv"><div class="k">Trigger</div><div class="v highlight">&lt;$12 USD</div></div>
+            <div class="kv"><div class="k">YTD</div><div class="v red">+145%</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              Lägst forward P/S (~9x) i rymd-kategorin — 81% rabatt mot Planet Labs på P/S. <strong>GNSS radioockultation</strong> (STRATOS-payload) är genuine moat: proprietär atmosfärdata NOAA och NASA köper. $115M kassa, noll skuld. Risk: NOAA-budget under Trump-administrationen kan skäras kraftigt.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>NOAA-budget kapad &gt;30% → halverar intäktsmodellen</li>
+              <li>+145% YTD — redan re-ratad delvis</li>
+              <li>EBITDA-breakeven Q4 2026 kan utebli</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Trigger för entry</div>
+            <div class="t-val watch">Primär: NOAA IDIQ-kontrakt tilldelat &nbsp;|&nbsp; Alternativ: Kurs under $12</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: NOAA-budget kapad &gt;30%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AEHR -->
+      <div class="card watch">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">AEHR</div>
+            <div class="card-name">Aehr Test Systems</div>
+            <div class="card-category">Halvledare / SiC &amp; GaN Burn-in</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label watch">BEVAKA</div>
+            <div class="card-weight">5% vid trigger</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">EV</div><div class="v">~$2,800M</div></div>
+            <div class="kv"><div class="k">P/S (trailing)</div><div class="v red">~55x</div></div>
+            <div class="kv"><div class="k">+1 månad</div><div class="v red">+144%</div></div>
+            <div class="kv"><div class="k">Trigger</div><div class="v highlight">&lt;$50 USD</div></div>
+            <div class="kv"><div class="k">AI-intäkter</div><div class="v blue">35%</div></div>
+            <div class="kv"><div class="k">Analytikermål</div><div class="v red">-40% vs kurs</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              <strong>Monopol på wafer-level burn-in för SiC/GaN</strong>. Gynnas av samtliga SiC-fab-expansioner utan direktrisk från enskild kund. Strategisk diversifiering till AI-processorer (nu 35% av intäkter). Men: P/S ~55x efter +144% på en månad — analytikerkonsensus SÄLJ med mål 40% UNDER nuvarande kurs. Extrem cyklikalitet: föll 82% 2023–2024 när en enda kund pausade.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>SiC-kapex-cykel viker → −70% scenariot upprepas</li>
+              <li>EV-slowdown djupare än 2024</li>
+              <li>Kundkoncentration: en stor kund pausar ordrar → hela aktien faller</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Trigger för entry</div>
+            <div class="t-val watch">Primär: Kurs under $50 USD (idag ~$90–100)</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: SiC-kapex-cykel viker; EV-slowdown djupare än 2024</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLY -->
+      <div class="card watch">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">FLY</div>
+            <div class="card-name">Firefly Aerospace</div>
+            <div class="card-category">Rymd / Launch Services</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label watch">BEVAKA</div>
+            <div class="card-weight">4% vid trigger</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">Kassajust. EV</div><div class="v highlight">~$400M</div></div>
+            <div class="kv"><div class="k">Kassa</div><div class="v green">$811M</div></div>
+            <div class="kv"><div class="k">Backlog</div><div class="v green">$1.4B</div></div>
+            <div class="kv"><div class="k">P/S (fwd)</div><div class="v red">15.6x</div></div>
+            <div class="kv"><div class="k">Trigger</div><div class="v highlight">&lt;$32–35</div></div>
+            <div class="kv"><div class="k">vs Rocket Lab</div><div class="v highlight">77% rabatt</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              77% P/S-rabatt mot Rocket Lab. $811M kassa, $1.4B backlog, Alpha-raket operativ. <strong>Eclipse</strong> (medium-lift) är primär katalysator — men ännu ej genomförd statisk brandtest av första steget. SciTec-defensivsoftware diversifierar intäktsbasen. Negativt bruttomarginal kvar — burn ~$78–80M/kvartal. Vänta på Eclipse-confirmation.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>Eclipse misslyckas i testflyg → bolag tillbaka till small-launch-multiples</li>
+              <li>Kassa under $400M utan intäktsbrytpunkt</li>
+              <li>Negativt bruttomarginal trots $1.4B backlog</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Trigger för entry</div>
+            <div class="t-val watch">Primär: Kurs under $32–35 &nbsp;|&nbsp; Alternativ: Eclipse statisk brandtest bekräftad</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: Eclipse misslyckas i testflyg; kassa under $400M</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NVTS -->
+      <div class="card watch">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">NVTS</div>
+            <div class="card-name">Navitas Semiconductor</div>
+            <div class="card-category">Halvledare / GaN &amp; SiC</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label watch">BEVAKA</div>
+            <div class="card-weight">4% vid trigger</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <div class="kv"><div class="k">EV</div><div class="v">~$5,000M</div></div>
+            <div class="kv"><div class="k">P/S (trailing)</div><div class="v red">~150x</div></div>
+            <div class="kv"><div class="k">TTM Revenue</div><div class="v">$35M</div></div>
+            <div class="kv"><div class="k">Trigger</div><div class="v highlight">&lt;$8–10 USD</div></div>
+            <div class="kv"><div class="k">Patent</div><div class="v blue">300+</div></div>
+            <div class="kv"><div class="k">Enheter levererade</div><div class="v">240M+</div></div>
+          </div>
+          <div>
+            <div class="card-section-title">Objektiv tes</div>
+            <div class="thesis-text">
+              Enda halvledarleverantör med <strong>bekräftat Nvidia-samarbete</strong> kring 800V HVDC-arkitektur för AI-datacenter. 300+ patent, 240M+ levererade enheter. Reell teknologimoat. Men: 150x P/S på $35M TTM-revenue — behöver 8–10x revenue-tillväxt för att rättfärdiga nuvarande värdering. Entry under $8–10 ger rimligare risk/reward.
+            </div>
+          </div>
+          <div>
+            <div class="card-section-title">Primära risker</div>
+            <ul class="bear-list">
+              <li>AI-datacenter-pivot avbryts eller försenas</li>
+              <li>Revenue growth &lt;20% per kvartal → 150x P/S ohållbart</li>
+              <li>Nvidia väljer alternativ leverantör</li>
+            </ul>
+          </div>
+          <div class="trigger-box">
+            <div class="t-label">Trigger för entry</div>
+            <div class="t-val watch">Primär: Kurs under $8–10 USD (idag ~$22)</div>
+            <div class="t-val red" style="margin-top:4px">Kill-switch: AI-datacenter-pivot avbryts; revenue growth &lt;20%/kvartal</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /cards-grid tier2 -->
+  </div>
+
+  <!-- PASS -->
+  <div class="tier-section">
+    <div class="tier-header">
+      <span class="tier-badge pass">PASS</span>
+      <span class="tier-desc">Ej investerbar i nuläget. Bevaka för förändrade förutsättningar.</span>
+    </div>
+    <div class="section-label">1 position</div>
+    <div class="cards-grid">
+      <div class="card pass">
+        <div class="card-top">
+          <div>
+            <div class="card-ticker">RADX</div>
+            <div class="card-name">Radiopharm Theranostics</div>
+            <div class="card-category">Biotek / Diagnostisk PET-imaging</div>
+          </div>
+          <div class="card-verdict">
+            <div class="verdict-label pass">PASS</div>
+            <div class="card-weight">OTC-likviditet otillräcklig</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="thesis-text">
+            RAD101 (diagnostisk PET-imaging hjärnmetastaser): 90–92% primärendpoint i interim. A$19.2M kassa vs A$14.9M/kvartal = 1.3 kvartals runway. <strong>Praktisk exit omöjlig</strong>: ~27,000 aktier/dag på OTC = otillräcklig likviditet för portföljposition. Ej terapeutisk (diagnostik) — ej samma asymmetri som CATX. Bevaka om bolaget uppgraderar till Nasdaq.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KILL SWITCH TABLE -->
+  <div class="risk-table">
+    <div class="section-label">Kill-switches &amp; säljtriggers</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Ticker</th>
+          <th>Kategori</th>
+          <th>Sälj-trigger (automatisk reevaluering)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="ticker-cell">CATX</td><td>Biotek/RLT</td><td class="sell-cell">Fas 3 primärendpoint missat</td></tr>
+        <tr><td class="ticker-cell">BIOA</td><td>Longevity</td><td class="sell-cell">Fas 2 CV-data missar primär endpoint</td></tr>
+        <tr><td class="ticker-cell">ALLO</td><td>Biotek/CAR-T</td><td class="sell-cell">Multipla fas 2-misslyckanden; cema-cel discontinued</td></tr>
+        <tr><td class="ticker-cell">CRBU</td><td>Biotek/CAR-T</td><td class="sell-cell">EHA-data bekräftar DOR &lt;6 månader</td></tr>
+        <tr><td class="ticker-cell">LGVN</td><td>Longevity</td><td class="sell-cell">Kapitalrunda ej säkrad Q4 2026</td></tr>
+        <tr><td class="ticker-cell">WOLF</td><td>Halvledare/SiC</td><td class="sell-cell">Ej break-even vid &gt;50% fab-utnyttjande; CHIPS Act-grant nekad</td></tr>
+        <tr><td class="ticker-cell">BKSY</td><td>Rymd</td><td class="sell-cell">EOCL-kontrakt ej förnyas; skuldrefinansieringsproblem</td></tr>
+        <tr><td class="ticker-cell">SPIR</td><td>Rymd</td><td class="sell-cell">NOAA-budget kapad &gt;30%</td></tr>
+        <tr><td class="ticker-cell">AEHR</td><td>Halvledare</td><td class="sell-cell">SiC-kapex-cykel viker; EV-slowdown djupare än 2024</td></tr>
+        <tr><td class="ticker-cell">FLY</td><td>Rymd</td><td class="sell-cell">Eclipse misslyckas i testflyg; kassa under $400M</td></tr>
+        <tr><td class="ticker-cell">NVTS</td><td>Halvledare/GaN</td><td class="sell-cell">AI-datacenter-pivot avbryts; revenue growth &lt;20%/kvartal</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div>Moonshot Portfolio Research — Fas 1–5 Completed 2026-05-15</div>
+    <div>Nästa revision: EHA-konferensen 14–15 juni 2026</div>
+    <div>Inte finansiell rådgivning. Alla investeringar innebär risk.</div>
+  </footer>
+
+</div>
+</body>
+</html>
