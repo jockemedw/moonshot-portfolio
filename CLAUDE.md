@@ -6,13 +6,15 @@ Pre-revenue moonshot-portfölj, 10–20 bolag globalt, 10x+ asymmetrisk potentia
 
 ## Nästa steg — rekommenderad ordning
 
-1. **Kör `moonshot-category-evaluator`** → spara output till `research/fas2a/category-evaluation.md`
-   - Använd `/moonshot-category-evaluator` i Claude Code
-   - Producerar category shortlist (3–5 kategorier) som låser upp allt nedan
+1. ~~**Kör `moonshot-category-evaluator`**~~ → ✓ Klart 2026-05-18 (`research/fas2a/category-evaluation.md`)
+   - Shortlist: Klinisk-fas biotek, Rymd/SpaceTech, Klimattech (kräver dekomposition), Nya halvledare, Deep tech materials
 
-2. **Bygg `structural-shift-mapper`** — anpassas mot kategorierna från steg 1
+2. ~~**Bygg `structural-shift-mapper`**~~ → ✓ Klart 2026-05-19 (`docs/superpowers/skills/structural-shift-mapper/SKILL.md`)
 
 3. **Kör Fas 2b** → `research/fas2b/themes.md`
+   - Använd `structural-shift-mapper` mot de 5 shortlistade kategorierna
+   - Producerar 5–10 investerbara teman med tes, vinnare/förlorare-karta, prematuritets-check
+   - Klimattech dekomponeras i Steg 0 innan mapping
 
 4. **Bygg `global-moonshot-screener`**, sedan kör Fas 3 (bolagsscreening)
 
@@ -30,7 +32,7 @@ Pre-revenue moonshot-portfölj, 10–20 bolag globalt, 10x+ asymmetrisk potentia
 | Skill | Fas | Status |
 |-------|-----|--------|
 | `moonshot-category-evaluator` | 2a | ✓ Installerad (`moonshot@local`) |
-| `structural-shift-mapper` | 2b | Ej byggd |
+| `structural-shift-mapper` | 2b | ✓ Installerad (`docs/superpowers/skills/`) |
 | `global-moonshot-screener` | 3 | Ej byggd |
 | `contrarian-challenger` | 4 | Ej byggd |
 | `trl-assessment` | 4 | Ej byggd |
